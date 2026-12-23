@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#181b20">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Betze">
+<title>Mein Betze</title>
+<style>
+:root{--bg:#181b20;--card:rgba(34,37,44,.62);--wine:#5c131d;--red:#8a1c2b;--gold:#d9c08c;--ink:#f1ece3;--mute:#aaa49b;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Noto Serif",Georgia,serif;color-scheme:dark}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;touch-action:pan-y}
+#bg,#mark{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-2}
+#mark{z-index:-1;opacity:.05;fill:var(--gold)}
+h1,h2,h3{font-family:var(--serif);line-height:1.2;font-weight:700}h1{font-size:1.9rem}h2{font-size:1.35rem;margin-bottom:12px}
+main{max-width:640px;margin:auto;padding:calc(24px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+.card,details{background:var(--card);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(217,192,140,.18);border-radius:16px;padding:18px;margin:14px 0}
+summary{cursor:pointer;font:700 1.15rem var(--serif)}
+input,select,textarea,button{font:inherit;color:var(--ink);border-radius:10px;border:1px solid rgba(241,236,227,.2);background:rgba(10,11,14,.5);padding:11px 12px;min-width:0;width:100%}
+button{cursor:pointer;width:auto;background:var(--red);border-color:var(--gold);font-weight:600}
+button.q{background:none;border-color:rgba(241,236,227,.2);color:var(--mute);font-weight:400;padding:6px 12px;font-size:.9rem}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+label{display:block;font-size:.88rem;color:var(--mute);margin-top:10px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>label{flex:1}
+nav{display:flex;border-bottom:1px solid rgba(217,192,140,.25);margin-top:18px}
+nav button{flex:1;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--mute);font-family:var(--serif)}
+nav button.on{color:var(--gold);border-color:var(--gold)}
+.over{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;overflow:auto;text-align:center}
+.over .card{width:min(400px,100%)}.over input{text-align:center;margin:14px 0}
+.gold{color:var(--gold)}.mute{color:var(--mute);font-size:.9rem}
+.game{border-top:1px solid rgba(241,236,227,.12);padding:12px 0}
+.num{width:64px;text-align:center}
+#slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;touch-action:pan-x;scrollbar-width:none}
+#slides>div{flex:0 0 100%;scroll-snap-align:start;padding:8px;min-height:200px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{padding:8px 4px;border-bottom:1px solid rgba(241,236,227,.12);text-align:left}td:last-child,th:last-child{text-align:right;color:var(--gold)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);text-align:center}.stats b{display:block;font:700 1.8rem var(--serif);color:var(--gold)}
+.pola{display:block;background:#ece6da;color:#3a3133;padding:10px 10px 14px;border-radius:4px;text-align:center;cursor:pointer;transform:rotate(-1deg);max-width:300px;margin:16px auto;font-family:var(--serif)}
+.pola div{aspect-ratio:4/3;background:#2b2e35;color:var(--gold);display:grid;place-items:center;margin-bottom:8px;overflow:hidden}
+img{width:100%;height:100%;object-fit:cover}
+#toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--wine);border:1px solid var(--gold);border-radius:10px;padding:10px 16px;z-index:9;width:max-content;max-width:90%}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<svg id="mark" viewBox="0 0 400 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<path d="M0 600V500Q90 470 130 420Q200 385 270 420Q320 475 400 495V600Z"/>
+<g id="mast"><path d="M84 450L94 190h6L110 450h-6L97 215 90 450Z"/><path d="M68 150h58v40H68Z"/></g><use href="#mast" x="206"/>
+<path d="M130 420l12-38h116l12 38Z"/><path d="M126 176L215 390H175ZM274 176L185 390h40Z" opacity=".35"/>
+</svg>
+
+<section id="lock" class="over">
+ <form class="card" id="lockForm">
+  <h1>Mein Betze</h1><p class="mute">Nur mit Passwort</p>
+  <input id="pw" type="password" autocomplete="current-password" autocapitalize="off" aria-label="Passwort" placeholder="Passwort">
+  <button>Aufschließen</button><p id="pwErr" class="gold" role="alert"></p>
+ </form>
+</section>
+
+<section id="nameBox" class="over" hidden>
+ <form class="card" id="nameForm"><h2>Wie heißt du?</h2><input id="nameIn" maxlength="30" required aria-label="Dein Name"><button>Speichern</button></form>
+</section>
+
+<section id="tour" class="over" hidden style="background:rgba(12,13,16,.8)">
+ <div class="card">
+  <div id="slides">
+   <div><h2>Dein Tippspiel</h2><p>Trag Spiele ein und tippe das Ergebnis. Ein Countdown läuft bis zum Anpfiff, danach ist der Tipp gesperrt. Das echte Ergebnis trägst du unter „Abgeschlossene Spiele“ ein.</p></div>
+   <div><h2>Deine Regeln</h2><p>Unter „Regeln“ hakst du an, was Punkte bringt, und änderst die Punktzahl. Nach dem Speichern wird alles neu berechnet.</p></div>
+   <div><h2>Dein Logbuch</h2><p>Halte Betze-Besuche mit Foto, Notiz und Wurstnote fest. Alles ist freiwillig. Tabelle und Erinnerungen kannst du als Bild teilen.</p></div>
+   <div><h2>Noch ein Kniff</h2><p class="gold">Tipp: Wische jederzeit mit 4 Fingern gleichzeitig nach links, um diese Anleitung wieder zu öffnen.</p><p class="mute">Am Computer: Taste H.</p></div>
+  </div>
+  <p class="mute" id="dot"></p>
+  <div class="row" style="justify-content:center"><button class="q" id="skip">Schließen</button><button id="next">Weiter</button></div>
+ </div>
+</section>
+
+<main id="app" hidden>
+ <h1 id="hello"></h1>
+ <button class="q" id="rename" style="margin-top:8px">Name ändern</button>
+ <nav><button data-t="tipp" class="on">Tippspiel</button><button data-t="regeln">Regeln</button><button data-t="log">Logbuch</button></nav>
+
+ <div id="tipp">
+  <details><summary>+ Spiel hinzufügen</summary>
+   <form id="gameForm">
+    <label>Heimmannschaft<input name="h" required></label><label>Gastmannschaft<input name="a" required></label>
+    <div class="row"><label>Datum<input type="date" name="d" required></label><label>Anpfiff<input type="time" name="z" required></label></div>
+    <div class="row"><label>Dein Tipp Heim<input type="number" name="th" min="0" max="99" required></label><label>Dein Tipp Gast<input type="number" name="ta" min="0" max="99" required></label></div>
+    <p style="margin-top:14px"><button>Spiel speichern</button></p>
+   </form>
+  </details>
+  <div class="card"><h2>Offene Spiele</h2><div id="open"></div></div>
+  <details><summary id="doneHead">Abgeschlossene Spiele</summary><div id="done"></div></details>
+  <div class="card"><h2 id="total"></h2><div id="table"></div><p style="margin-top:14px"><button id="expTable">Punkte-Übersicht als Bild speichern</button></p></div>
+ </div>
+
+ <div id="regeln" hidden><form class="card" id="ruleForm"><h2>Regel-Checkliste</h2><div id="rules"></div><p class="mute" style="margin:12px 0">Es zählt die höchste passende Grundregel, Boni kommen dazu.</p><button>Regeln speichern</button></form></div>
+
+ <div id="log" hidden>
+  <div class="card stats" id="stats"></div>
+  <form class="card" id="logForm">
+   <h2>Neuer Eintrag</h2>
+   <label class="pola"><div id="prev"><span style="font-size:2.4rem">📷</span></div>Moment festhalten<input type="file" id="photo" accept="image/*" hidden></label>
+   <label>Gegner oder Titel<input name="titel"></label>
+   <div class="row"><label>Datum<input type="date" name="datum"></label><label>Ergebnis (FCK : Gegner)<input name="erg" placeholder="2:1" pattern="\s*\d+\s*:\s*\d+\s*"></label></div>
+   <label>Kategorie<select name="kat"><option value="">Keine</option><option>Heimspiel</option><option>Auswärtsfahrt</option><option>Highlight</option></select></label>
+   <div class="row"><label>Wurst<select name="wurst"></select></label><label>Stimmung<select name="stimmung"></select></label></div>
+   <label>Notiz<textarea name="notiz" rows="3" maxlength="300"></textarea></label>
+   <p style="margin-top:14px"><button>Eintrag speichern</button></p>
+  </form>
+  <div id="entries"></div>
+ </div>
+</main>
+<div id="toast" role="status" hidden></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const R={exact:['Exaktes Ergebnis',4,1],diff:['Richtige Tordifferenz bei Sieg',3,1],draw:['Richtige Tordifferenz bei Unentschieden (1:1 getippt, 2:2 ausgegangen)',3,1],tend:['Richtige Tendenz (Sieger oder Unentschieden)',2,1],goal:['Tor-Bonus: Toranzahl einer Mannschaft stimmt (nicht beim exakten Ergebnis)',1,0],fck:['FCK-Doppelpunkte: FCK-Spiele zählen doppelt',2,0],zero:['Zu-Null-Bonus: 0:0 oder Zu-Null-Sieg richtig vorhergesagt',1,0]};
+let S={name:'',tour:false,games:[],log:[],rules:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem('betze'))||{})}catch(e){}
+for(const k in R)S.rules[k]??={on:!!R[k][2],p:R[k][1]};
+function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,3500)}
+function save(){try{localStorage.setItem('betze',JSON.stringify(S));return true}catch(e){toast('Speicher voll oder gesperrt. Lösche ältere Fotos.');return false}}
+
+/* Punkte */
+function points(g){
+ if(g.rh==null)return null;
+ const r=S.rules,v=k=>r[k].on?+r[k].p:0,{th,ta,rh,ra}=g,s=Math.sign(th-ta),hit=s===Math.sign(rh-ra),ex=th===rh&&ta===ra;
+ let base=0;
+ if(ex)base=v('exact');
+ if(hit)base=Math.max(base,v('tend'),s===0?v('draw'):(th-ta===rh-ra?v('diff'):0));
+ let p=base;
+ if(!(ex&&r.exact.on)&&(th===rh||ta===ra))p+=v('goal');
+ if(hit&&((s===0&&ex&&th===0)||(s>0&&ta===0&&ra===0)||(s<0&&th===0&&rh===0)))p+=v('zero');
+ if(r.fck.on&&/fck|lautern/i.test(g.h+' '+g.a))p*=2;
+ return p;
+}
+
+/* Tippspiel */
+const fmt=t=>new Date(t).toLocaleString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+function left(t){let s=Math.max(0,Math.floor((t-Date.now())/1000));const d=Math.floor(s/86400),h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;return `Anpfiff in ${d?d+' T ':''}${h} Std ${m} Min ${s%60} Sek`}
+const num=(c,v,l)=>`<input class="num ${c}" type="number" min="0" max="99" value="${v??''}" aria-label="${l}">`;
+let lockedCount=0;
+function games(){
+ const now=Date.now(),all=[...S.games].sort((a,b)=>a.t-b.t),open=all.filter(g=>g.t>now),done=all.filter(g=>g.t<=now).reverse();
+ lockedCount=done.length;
+ const row=(g,o)=>`<div class="game" data-id="${g.id}"><h3>${esc(g.h)} gegen ${esc(g.a)}</h3><p class="mute">${fmt(g.t)}</p>
+ ${o?`<p class="gold" data-k="${g.t}">${left(g.t)}</p>`:`<p class="mute">Tipp ${g.th}:${g.ta}, gesperrt. Endergebnis:</p>`}
+ <div class="row">${num('x',o?g.th:g.rh,'Tore Heim')}<b>:</b>${num('y',o?g.ta:g.ra,'Tore Gast')}<button data-act="${o?'tip':'res'}">${o?'Tipp ändern':'Ergebnis speichern'}</button><button class="q" data-act="del">Löschen</button></div></div>`;
+ $('open').innerHTML=open.map(g=>row(g,1)).join('')||'<p class="mute">Noch kein offenes Spiel. Füge oben eins hinzu.</p>';
+ $('done').innerHTML=done.map(g=>row(g,0)).join('')||'<p class="mute">Hier landen Spiele nach dem Anpfiff.</p>';
+ $('doneHead').textContent=`Abgeschlossene Spiele (${done.length})`;
+ const ev=done.filter(g=>g.rh!=null),sum=ev.reduce((n,g)=>n+points(g),0);
+ $('total').textContent=`Gesamt: ${sum} Punkte`;
+ $('table').innerHTML=ev.length?'<table><tr><th>Spiel</th><th>Tipp</th><th>Echt</th><th>Pkt.</th></tr>'+ev.map(g=>`<tr><td>${esc(g.h)} – ${esc(g.a)}</td><td>${g.th}:${g.ta}</td><td>${g.rh}:${g.ra}</td><td>${points(g)}</td></tr>`).join('')+'</table>':'<p class="mute">Sobald ein Ergebnis eingetragen ist, stehen hier deine Punkte.</p>';
+}
+$('gameForm').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),t=new Date(f.d+'T'+f.z).getTime();
+ if(!(t>Date.now()))return toast('Der Anpfiff muss in der Zukunft liegen.');
+ S.games.push({id:Date.now(),h:f.h.trim(),a:f.a.trim(),t,th:+f.th,ta:+f.ta});save();e.target.reset();games();toast('Spiel gespeichert')};
+$('tipp').addEventListener('click',e=>{const act=e.target.dataset.act;if(!act)return;const el=e.target.closest('.game'),g=S.games.find(g=>g.id==el.dataset.id);
+ if(act==='del'){if(!confirm('Dieses Spiel wirklich löschen?'))return;S.games=S.games.filter(x=>x!==g)}
+ else{const x=el.querySelector('.x').value,y=el.querySelector('.y').value;if(x===''||y===''||x<0||y<0)return toast('Bitte beide Tore eintragen.');
+  if(act==='tip'){if(Date.now()>=g.t){games();return toast('Anpfiff! Der Tipp ist gesperrt.')}g.th=+x;g.ta=+y}else{g.rh=+x;g.ra=+y}}
+ save();games();toast(act==='del'?'Gelöscht':'Gespeichert')});
+setInterval(()=>{if($('app').hidden)return;if(S.games.filter(g=>g.t<=Date.now()).length!==lockedCount)return games();document.querySelectorAll('[data-k]').forEach(p=>p.textContent=left(+p.dataset.k))},1000);
+
+/* Regeln */
+function rules(){$('rules').innerHTML=Object.keys(R).map(k=>`<div class="game row"><input type="checkbox" id="r_${k}" ${S.rules[k].on?'checked':''} style="width:22px;height:22px;accent-color:var(--red)"><label for="r_${k}" style="margin:0;color:var(--ink)">${R[k][0]}</label>${k==='fck'?'<span class="gold">2×</span>':`<input class="num" type="number" min="0" max="20" id="p_${k}" value="${S.rules[k].p}" aria-label="Punkte">`}</div>`).join('')}
+$('ruleForm').onsubmit=e=>{e.preventDefault();for(const k in R)S.rules[k]={on:$('r_'+k).checked,p:k==='fck'?2:+$('p_'+k).value};save();games();toast('Regeln gespeichert, Punkte neu berechnet')};
+
+/* Logbuch */
+let photo='';
+document.querySelectorAll('[name=wurst],[name=stimmung]').forEach(s=>s.innerHTML='<option value="">Keine Note</option>'+[1,2,3,4,5].map(n=>`<option value="${n}">${'★'.repeat(n)}</option>`).join(''));
+const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+$('photo').onchange=async e=>{const file=e.target.files[0];if(!file)return;const u=URL.createObjectURL(file);
+ try{const i=await loadImg(u),k=Math.min(1,800/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',.75);$('prev').innerHTML=`<img src="${photo}" alt="Dein Foto">`}
+ catch(x){toast('Dieses Bildformat klappt nicht. Nimm ein JPG oder PNG.')}URL.revokeObjectURL(u)};
+const stars=x=>[x.wurst&&'Wurst '+'★'.repeat(x.wurst),x.stimmung&&'Stimmung '+'★'.repeat(x.stimmung)].filter(Boolean).join('   ');
+const meta=x=>[x.datum&&x.datum.split('-').reverse().join('.'),x.kat,x.erg&&'Ergebnis '+x.erg].filter(Boolean).join(', ');
+function logbook(){
+ const n=[0,0,0];S.log.forEach(x=>{const m=/(\d+)\s*:\s*(\d+)/.exec(x.erg);if(m&&x.kat!=='Highlight')n[+m[1]>+m[2]?0:+m[1]<+m[2]?2:1]++});
+ $('stats').innerHTML=[['Besuche',S.log.filter(x=>x.kat!=='Highlight').length],['Siege',n[0]],['Remis',n[1]],['Niederl.',n[2]]].map(s=>`<div><b>${s[1]}</b>${s[0]}</div>`).join('');
+ $('entries').innerHTML=[...S.log].reverse().map(x=>`<article class="card">${x.foto?`<div style="aspect-ratio:4/3;margin-bottom:12px"><img src="${x.foto}" alt=""></div>`:''}<h3>${esc(x.titel||'Betze-Moment')}</h3><p class="mute">${esc(meta(x))}</p><p class="gold">${stars(x)}</p><p>${esc(x.notiz)}</p><div class="row" style="margin-top:10px"><button data-share="${x.id}">Als Bild speichern</button><button class="q" data-del="${x.id}">Löschen</button></div></article>`).join('')||'<p class="card mute">Dein Logbuch wartet auf den ersten Moment.</p>';
+}
+$('logForm').onsubmit=e=>{e.preventDefault();S.log.push({id:Date.now(),...Object.fromEntries(new FormData(e.target)),foto:photo});if(!save())return S.log.pop();e.target.reset();photo='';$('prev').innerHTML='<span style="font-size:2.4rem">📷</span>';logbook();toast('Eintrag gespeichert')};
+$('entries').onclick=e=>{const{share,del}=e.target.dataset;if(share)memoryCard(S.log.find(x=>x.id==share));if(del&&confirm('Diese Erinnerung wirklich löschen?')){S.log=S.log.filter(x=>x.id!=del);save();logbook()}};
+
+/* Bild-Export */
+const SER='"Iowan Old Style",Palatino,Georgia,serif';
+function sheet(h){const c=document.createElement('canvas');c.width=1080;c.height=h;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#5c131d');g.addColorStop(.5,'#22252c');g.addColorStop(1,'#181b20');x.fillStyle=g;x.fillRect(0,0,1080,h);x.strokeStyle='#d9c08c';x.lineWidth=3;x.strokeRect(30,30,1020,h-60);
+ const text=(t,px,py,size=34,col='#f1ece3',font='sans-serif',max=940)=>{x.fillStyle=col;x.font=`${size}px ${font}`;x.fillText(t,px,py,max)};return{c,x,text}}
+function out(c,name){c.toBlob(async b=>{const f=new File([b],name,{type:'image/png'});
+ if(navigator.canShare?.({files:[f]})){try{return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Bild gespeichert')})}
+$('expTable').onclick=()=>{const ev=S.games.filter(g=>g.rh!=null&&g.t<=Date.now()).sort((a,b)=>a.t-b.t);if(!ev.length)return toast('Noch kein Spiel ausgewertet.');
+ const{c,text}=sheet(Math.max(1080,360+ev.length*100));
+ text(`Tipprunde von ${S.name}`,70,130,62,'#d9c08c',SER);text(`${ev.reduce((n,g)=>n+points(g),0)} Punkte`,70,220,54,'#f1ece3',SER);
+ ['Tipp','Echt','Pkt.'].forEach((t,i)=>text(t,710+i*120,290,28,'#aaa49b'));
+ ev.forEach((g,i)=>{const y=370+i*100;text(`${g.h} – ${g.a}`,70,y,34,undefined,undefined,610);text(new Date(g.t).toLocaleDateString('de-DE'),70,y+34,24,'#aaa49b');text(g.th+':'+g.ta,710,y);text(g.rh+':'+g.ra,830,y);text(points(g),950,y,40,'#d9c08c')});
+ out(c,'betze-punkte.png')};
+async function memoryCard(e){const{c,x,text}=sheet(1350);let y=130;
+ if(e.foto){const i=await loadImg(e.foto),k=Math.max(940/i.width,700/i.height),w=940/k,h=700/k;x.fillStyle='#ece6da';x.fillRect(55,55,970,730);x.drawImage(i,(i.width-w)/2,(i.height-h)/2,w,h,70,70,940,700);y=880}
+ text(e.titel||'Betze-Moment',70,y,64,'#d9c08c',SER);text(meta(e),70,y+65,32,'#aaa49b');text(stars(e),70,y+125,34,'#d9c08c');
+ let line='',ly=y+200;x.font='36px sans-serif';
+ for(const w of (e.notiz||'').split(/\s+/)){if(line&&x.measureText(line+w).width>920){text(line,70,ly,36);line='';ly+=50}line+=w+' '}
+ text(line,70,ly,36);text(`Erinnerung von ${S.name}`,70,1285,28,'#aaa49b',SER);out(c,'betze-erinnerung.png')}
+
+/* Ablauf */
+function greet(){const n=S.name,a=[`Schön, dass du da bist, ${n}!`,`Willkommen zurück, ${n} – bereit für den nächsten Spieltag?`,`Klasse, dass du reinschaust, ${n}!`,`Servus ${n}, der Betze lässt grüßen!`,`Unn, ${n}? Was tippst du heute?`];$('hello').textContent=a[Math.random()*a.length|0]}
+let slide=0;
+const dots=()=>{$('dot').textContent=[0,1,2,3].map(i=>i===slide?'●':'○').join(' ');$('next').textContent=slide===3?'Los geht’s':'Weiter'};
+function tour(){if($('app').hidden||!$('nameBox').hidden)return;$('tour').hidden=false;$('slides').scrollLeft=0;slide=0;dots();$('next').focus()}
+const closeTour=()=>{$('tour').hidden=true;S.tour=true;save()};
+$('slides').onscroll=()=>{slide=Math.round($('slides').scrollLeft/$('slides').clientWidth);dots()};
+$('next').onclick=()=>slide===3?closeTour():$('slides').scrollTo({left:(slide+1)*$('slides').clientWidth,behavior:'smooth'});
+$('skip').onclick=closeTour;
+let sx=null;const avg=t=>[...t].reduce((n,p)=>n+p.clientX,0)/t.length;
+addEventListener('touchstart',e=>{if(e.touches.length===4)sx=avg(e.touches)},{passive:true});
+addEventListener('touchmove',e=>{if(e.touches.length===4&&sx!==null&&avg(e.touches)-sx<-60){sx=null;tour()}},{passive:true});
+addEventListener('touchend',()=>sx=null);
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='h'&&!e.ctrlKey&&!e.metaKey&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))tour();if(e.key==='Escape'&&!$('tour').hidden)closeTour()});
+let wl;const wake=()=>{if(!$('app').hidden&&document.visibilityState==='visible')navigator.wakeLock?.request('screen').then(l=>wl=l).catch(()=>{})};
+document.addEventListener('visibilitychange',wake);document.addEventListener('click',()=>{if(!wl||wl.released)wake()});
+function askName(){$('nameIn').value=S.name;$('app').hidden=true;$('nameBox').hidden=false;$('nameIn').focus()}
+function start(){$('lock').hidden=true;if(!S.name)return askName();$('app').hidden=false;greet();games();rules();logbook();wake();if(!S.tour)tour()}
+$('nameForm').onsubmit=e=>{e.preventDefault();const n=$('nameIn').value.trim();if(!n)return;S.name=n;save();$('nameBox').hidden=true;start()};
+$('rename').onclick=askName;
+$('lockForm').onsubmit=e=>{e.preventDefault();if($('pw').value!=='Betze1900'){$('pwErr').textContent='Das war daneben. Achte auf Groß- und Kleinschreibung.';return}$('pw').value='';try{sessionStorage.setItem('offen','1')}catch(x){}start()};
+document.querySelector('nav').onclick=e=>{const t=e.target.dataset.t;if(!t)return;for(const b of e.currentTarget.children){b.className=b===e.target?'on':'';$(b.dataset.t).hidden=b!==e.target}};
+
+/* Startbildschirm-Symbol */
+(()=>{const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle='#5c131d';x.fillRect(0,0,512,512);x.fillStyle='#d9c08c';x.font='bold 300px Georgia';x.textAlign='center';x.textBaseline='middle';x.fillText('B',256,270);const icon=c.toDataURL();
+ const add=(rel,href)=>{const l=document.createElement('link');l.rel=rel;l.href=href;document.head.append(l)};add('icon',icon);add('apple-touch-icon',icon);
+ add('manifest','data:application/manifest+json,'+encodeURIComponent(JSON.stringify({name:'Mein Betze',short_name:'Betze',display:'standalone',background_color:'#181b20',theme_color:'#181b20',start_url:location.href.split('#')[0],icons:[{src:icon,sizes:'512x512',type:'image/png'}]})))})();
+
+/* Hintergrund: Flutlicht und Nebel */
+(()=>{const c=$('bg'),gl=c.getContext('webgl',{antialias:false,powerPreference:'low-power'});if(!gl)return;
+ const p=gl.createProgram(),sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);gl.attachShader(p,o)};
+ sh(35633,'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}');
+ sh(35632,`precision mediump float;uniform vec2 r;uniform float t;
+ float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*4375.5);}
+ float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+ void main(){vec2 u=gl_FragCoord.xy/r;vec2 q=u*vec2(r.x/r.y,1.)*2.5;
+ float f=n(q+t*.04)*.6+n(q*2.1-t*.03)*.4;
+ vec3 col=mix(vec3(.085,.095,.115),vec3(.36,.075,.115),smoothstep(.35,.85,f));
+ col+=vec3(.2,.18,.16)*smoothstep(.5,.9,n(q*1.3+vec2(-t*.025,t*.02)))*.4;
+ float s=sin(t*.05)*.08;
+ float l=exp(-9.*abs(u.x-.08-(1.-u.y)*(.45+s)))+exp(-9.*abs(u.x-.92+(1.-u.y)*(.45-s)));
+ col+=vec3(.85,.75,.55)*l*u.y*.14;gl_FragColor=vec4(col,1);}`);
+ gl.linkProgram(p);gl.useProgram(p);gl.bindBuffer(34962,gl.createBuffer());gl.bufferData(34962,new Float32Array([-1,-1,3,-1,-1,3]),35044);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,5126,false,0,0);
+ const ur=gl.getUniformLocation(p,'r'),ut=gl.getUniformLocation(p,'t');
+ const draw=ms=>{const w=innerWidth*.4|0,h=innerHeight*.4|0;if(c.width!==w||c.height!==h){c.width=w;c.height=h;gl.viewport(0,0,w,h)}gl.uniform2f(ur,w,h);gl.uniform1f(ut,ms/1000);gl.drawArrays(4,0,3)};
+ draw(0);const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ if(still)addEventListener('resize',()=>draw(0));else setInterval(()=>{if(!document.hidden)draw(performance.now())},66)})();
+
+let offen=false;try{offen=sessionStorage.getItem('offen')==='1'}catch(e){}
+if(offen)start();
+</script>
+</body>
+</html>
